@@ -1,0 +1,15 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Calibration objective $J$: equally weighted average of the joint mean NLL at $R=0$ and $R=128$ on the 32 held-out WikiText-2 training sequences. Bold marks the minimum among the nine candidates; the four-candidate rule minimizes over the first four columns.}
+\label{tab:calib}
+\begin{tabular}{lccccccccc}
+\toprule
+Model & H/H & H/S$_3$ & S$_3$/H & S$_3$/S$_3$ & H/S$_0$ & S$_0$/S$_0$ & S$_0$/H & S$_3$/S$_0$ & S$_0$/S$_3$ \\
+\midrule
+Llama-3.2-3B & 3.1805 & 2.9512 & 3.3107 & 3.1014 & \textbf{2.9238} & 3.0497 & 3.2632 & 3.0920 & 3.0748 \\
+Qwen2.5-3B & 3.0422 & 2.8226 & 2.7755 & 2.6140 & 2.8481 & 2.6035 & 2.7232 & 2.6162 & \textbf{2.6005} \\
+Ministral-3-3B & 2.3890 & \textbf{2.3617} & 2.3982 & 2.3689 & 2.3620 & 2.3667 & 2.3930 & 2.3723 & 2.3650 \\
+\bottomrule
+\end{tabular}
+\end{table}

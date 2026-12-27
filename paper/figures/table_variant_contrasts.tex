@@ -1,0 +1,33 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Relative perplexity change (\%) of the nine-candidate selection against three selection variants, with 95\% paired bootstrap confidence intervals over the 32 test sequences. Negative values favor the nine-candidate selection. A change of $0$ indicates that the variant selects the same pairing. Per-$R$: selection performed separately for each residual window on the WikiText-2 calibration set. C4 calib.: selection from the C4 training calibration set. Global: the single pairing S$_0$/S$_0$, which has the lowest calibration objective averaged over the three models.}
+\label{tab:variant_contrasts}
+\setlength{\tabcolsep}{4pt}
+\scalebox{0.82}{%
+\begin{tabular}{llrcccccc}
+\toprule
+ & & & \multicolumn{2}{c}{Per-$R$} & \multicolumn{2}{c}{C4 calib.} & \multicolumn{2}{c}{Global S$_0$/S$_0$} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & Dataset & $R$ & Pair & Change [CI] & Pair & Change [CI] & Change [CI] \\
+\midrule
+Llama-3.2-3B & WikiText-2 & 0 & H/S$_0$ & $0$ & H/S$_0$ & $0$ & $-11.75$ [$-13.94, -9.42$] \\
+Llama-3.2-3B & WikiText-2 & 128 & H/S$_0$ & $0$ & H/S$_0$ & $0$ & $-12.48$ [$-13.53, -11.42$] \\
+Llama-3.2-3B & C4 & 0 & H/S$_0$ & $0$ & H/S$_0$ & $0$ & $-4.66$ [$-8.61, -0.26$] \\
+Llama-3.2-3B & C4 & 128 & H/S$_0$ & $0$ & H/S$_0$ & $0$ & $-11.11$ [$-12.36, -9.91$] \\
+\midrule
+Qwen2.5-3B & WikiText-2 & 0 & S$_0$/S$_3$ & $0$ & S$_0$/S$_0$ & $-2.45$ [$-5.35, +0.55$] & $-2.45$ [$-5.35, +0.55$] \\
+Qwen2.5-3B & WikiText-2 & 128 & S$_0$/S$_0$ & $+0.04$ [$-0.29, +0.35$] & S$_0$/S$_0$ & $+0.04$ [$-0.29, +0.35$] & $+0.04$ [$-0.29, +0.35$] \\
+Qwen2.5-3B & C4 & 0 & S$_0$/S$_3$ & $0$ & S$_0$/S$_0$ & $+1.29$ [$-3.60, +6.71$] & $+1.29$ [$-3.60, +6.71$] \\
+Qwen2.5-3B & C4 & 128 & S$_0$/S$_0$ & $+0.11$ [$-0.06, +0.27$] & S$_0$/S$_0$ & $+0.11$ [$-0.06, +0.27$] & $+0.11$ [$-0.06, +0.27$] \\
+\midrule
+Ministral-3-3B & WikiText-2 & 0 & S$_0$/S$_3$ & $+0.19$ [$-0.99, +1.39$] & H/S$_3$ & $0$ & $+1.16$ [$+0.15, +2.11$] \\
+Ministral-3-3B & WikiText-2 & 128 & H/S$_3$ & $0$ & H/S$_3$ & $0$ & $-1.99$ [$-2.57, -1.38$] \\
+Ministral-3-3B & C4 & 0 & S$_0$/S$_3$ & $-0.84$ [$-1.75, -0.02$] & H/S$_3$ & $0$ & $-0.71$ [$-1.61, +0.14$] \\
+Ministral-3-3B & C4 & 128 & H/S$_3$ & $0$ & H/S$_3$ & $0$ & $-2.45$ [$-2.99, -1.95$] \\
+\midrule
+\multicolumn{3}{l}{Geometric mean} & & $-0.04$ & & $-0.09$ & $-3.88$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

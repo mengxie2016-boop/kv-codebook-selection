@@ -1,0 +1,27 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Test perplexity of all nine candidate pairings (K/V). Underlined values mark the pairing selected by the nine-candidate calibration rule; bold marks the lowest value in each row, determined before rounding.}
+\label{tab:all}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrccccccccc}
+\toprule
+Model & Dataset & $R$ & H/H & H/S$_3$ & S$_3$/H & S$_3$/S$_3$ & H/S$_0$ & S$_0$/S$_0$ & S$_0$/H & S$_3$/S$_0$ & S$_0$/S$_3$ \\
+\midrule
+Llama-3.2-3B & WikiText-2 & 0 & 37.12 & 26.11 & 41.20 & 30.05 & \underline{\textbf{24.77}} & 28.06 & 39.08 & 29.03 & 29.10 \\
+Llama-3.2-3B & WikiText-2 & 128 & 14.79 & 13.75 & 17.24 & 16.15 & \underline{\textbf{13.68}} & 15.63 & 16.74 & 16.09 & 15.75 \\
+Llama-3.2-3B & C4 & 0 & 52.51 & 37.88 & 53.59 & 41.36 & \underline{\textbf{37.49}} & 39.32 & 51.16 & 41.07 & 39.71 \\
+Llama-3.2-3B & C4 & 128 & 22.03 & 20.31 & 24.84 & 23.44 & \underline{\textbf{20.25}} & 22.78 & 24.11 & 23.37 & 22.93 \\
+\midrule
+Qwen2.5-3B & WikiText-2 & 0 & 39.28 & 28.42 & 22.57 & 17.87 & 29.86 & 17.45 & 21.74 & 17.97 & \underline{\textbf{17.02}} \\
+Qwen2.5-3B & WikiText-2 & 128 & 10.62 & 10.20 & 9.92 & 9.73 & 10.16 & \textbf{9.64} & 9.80 & 9.70 & \underline{9.64} \\
+Qwen2.5-3B & C4 & 0 & 59.14 & 43.01 & 35.55 & 27.38 & 43.97 & \textbf{25.55} & 32.62 & 26.83 & \underline{25.88} \\
+Qwen2.5-3B & C4 & 128 & 16.98 & 16.29 & 15.98 & 15.60 & 16.35 & \textbf{15.47} & 15.85 & 15.60 & \underline{15.48} \\
+\midrule
+Ministral-3-3B & WikiText-2 & 0 & 11.99 & \underline{11.48} & 11.94 & 11.50 & 11.47 & \textbf{11.35} & 11.79 & 11.49 & 11.46 \\
+Ministral-3-3B & WikiText-2 & 128 & 9.53 & \underline{\textbf{9.46}} & 9.67 & 9.63 & 9.51 & 9.65 & 9.66 & 9.66 & 9.61 \\
+Ministral-3-3B & C4 & 0 & 18.36 & \underline{17.44} & 18.51 & 17.73 & \textbf{17.40} & 17.56 & 18.36 & 17.73 & 17.58 \\
+Ministral-3-3B & C4 & 128 & 15.05 & \underline{\textbf{14.82}} & 15.34 & 15.18 & 14.88 & 15.20 & 15.28 & 15.22 & 15.14 \\
+\bottomrule
+\end{tabular}
+\end{table}

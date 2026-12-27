@@ -1,0 +1,29 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Test perplexity (lower is better). Sel.-4 is the pairing chosen by the four-candidate rule, Sel.-9 the pairing chosen by the nine-candidate rule; S$_0$/S$_0$ applies the unweighted soft-endpoint codebook to both roles. Bold marks the lowest value among the quantized configurations in each row, determined before rounding.}
+\label{tab:main}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrccccccccc}
+\toprule
+ & & & & & & & & \multicolumn{2}{c}{Sel.-4} & \multicolumn{2}{c}{Sel.-9} \\
+\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Model & Dataset & $R$ & FP16 & KIVI & H/H & S$_3$/S$_3$ & S$_0$/S$_0$ & PPL & Pair & PPL & Pair \\
+\midrule
+Llama-3.2-3B & WikiText-2 & 0 & 11.53 & 45.97 & 37.12 & 30.05 & 28.06 & 26.11 & H/S$_3$ & \textbf{24.77} & H/S$_0$ \\
+Llama-3.2-3B & WikiText-2 & 128 & 11.53 & 15.91 & 14.79 & 16.15 & 15.63 & 13.75 & H/S$_3$ & \textbf{13.68} & H/S$_0$ \\
+Llama-3.2-3B & C4 & 0 & 17.12 & 59.76 & 52.51 & 41.36 & 39.32 & 37.88 & H/S$_3$ & \textbf{37.49} & H/S$_0$ \\
+Llama-3.2-3B & C4 & 128 & 17.12 & 24.04 & 22.03 & 23.44 & 22.78 & 20.31 & H/S$_3$ & \textbf{20.25} & H/S$_0$ \\
+\midrule
+Qwen2.5-3B & WikiText-2 & 0 & 8.57 & 48.54 & 39.28 & 17.87 & 17.45 & 17.87 & S$_3$/S$_3$ & \textbf{17.02} & S$_0$/S$_3$ \\
+Qwen2.5-3B & WikiText-2 & 128 & 8.57 & 11.09 & 10.62 & 9.73 & \textbf{9.64} & 9.73 & S$_3$/S$_3$ & 9.64 & S$_0$/S$_3$ \\
+Qwen2.5-3B & C4 & 0 & 14.06 & 78.06 & 59.14 & 27.38 & \textbf{25.55} & 27.38 & S$_3$/S$_3$ & 25.88 & S$_0$/S$_3$ \\
+Qwen2.5-3B & C4 & 128 & 14.06 & 17.95 & 16.98 & 15.60 & \textbf{15.47} & 15.60 & S$_3$/S$_3$ & 15.48 & S$_0$/S$_3$ \\
+\midrule
+Ministral-3-3B & WikiText-2 & 0 & 8.53 & 12.19 & 11.99 & 11.50 & \textbf{11.35} & 11.48 & H/S$_3$ & 11.48 & H/S$_3$ \\
+Ministral-3-3B & WikiText-2 & 128 & 8.53 & 9.63 & 9.53 & 9.63 & 9.65 & \textbf{9.46} & H/S$_3$ & \textbf{9.46} & H/S$_3$ \\
+Ministral-3-3B & C4 & 0 & 13.77 & 18.82 & 18.36 & 17.73 & 17.56 & \textbf{17.44} & H/S$_3$ & \textbf{17.44} & H/S$_3$ \\
+Ministral-3-3B & C4 & 128 & 13.77 & 15.26 & 15.05 & 15.18 & 15.20 & \textbf{14.82} & H/S$_3$ & \textbf{14.82} & H/S$_3$ \\
+\bottomrule
+\end{tabular}
+\end{table}

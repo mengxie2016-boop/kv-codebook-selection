@@ -1,0 +1,15 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Selection variants within the nine-candidate set. Frequencies are fractions of 2{,}000 bootstrap resamples of the 32 calibration sequences that select the primary pairing.}
+\label{tab:variants}
+\begin{tabular}{lccccc}
+\toprule
+Model & Primary & Normalized & C4-train calib. & Per-$R$ ($R{=}0$ / $R{=}128$) & Bootstrap freq. \\
+\midrule
+Llama-3.2-3B & H/S$_0$ & H/S$_0$ & H/S$_0$ & H/S$_0$ / H/S$_0$ & 100.0\% \\
+Qwen2.5-3B & S$_0$/S$_3$ & S$_0$/S$_3$ & S$_0$/S$_0$ & S$_0$/S$_3$ / S$_0$/S$_0$ & 56.0\% \\
+Ministral-3-3B & H/S$_3$ & H/S$_3$ & H/S$_3$ & S$_0$/S$_3$ / H/S$_3$ & 50.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}

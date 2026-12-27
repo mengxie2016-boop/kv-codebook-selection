@@ -1,0 +1,20 @@
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Fitted reconstruction levels on the normalized interval $[-1,1]$. H: hard-endpoint codebook fitted by unweighted MSE; S$_3$: soft endpoints $e=0.82$ with tail weight $\alpha=3$; S$_0$: soft endpoints $e=0.82$ with $\alpha=0$. KIVI uses the equally spaced levels $\{\pm1,\ \pm1/3\}$.}
+\label{tab:codebooks}
+\setlength{\tabcolsep}{4pt}
+\vspace{6pt}\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{H} & \multicolumn{2}{c}{S$_3$} & \multicolumn{2}{c}{S$_0$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & K & V & K & V & K & V \\
+\midrule
+Llama-3.2-3B & $\pm1.00,\ \pm0.270$ & $\pm1.00,\ \pm0.250$ & $\pm0.82,\ \pm0.275$ & $\pm0.82,\ \pm0.257$ & $\pm0.82,\ \pm0.239$ & $\pm0.82,\ \pm0.225$ \\
+Qwen2.5-3B & $\pm1.00,\ \pm0.270$ & $\pm1.00,\ \pm0.260$ & $\pm0.82,\ \pm0.272$ & $\pm0.82,\ \pm0.260$ & $\pm0.82,\ \pm0.237$ & $\pm0.82,\ \pm0.228$ \\
+Ministral-3-3B & $\pm1.00,\ \pm0.270$ & $\pm1.00,\ \pm0.250$ & $\pm0.82,\ \pm0.274$ & $\pm0.82,\ \pm0.256$ & $\pm0.82,\ \pm0.238$ & $\pm0.82,\ \pm0.224$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
