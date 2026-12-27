@@ -1,0 +1,10 @@
+numpy
+torch
+transformers==5.27.1
+datasets
+accelerate
+pandas
+pyarrow
+huggingface_hub
+safetensors
+matplotlib

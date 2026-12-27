@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.log
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/analysis/
+/analysis_expanded/
+/experiments/*_out/
+/paper/main.pdf
+.DS_Store
