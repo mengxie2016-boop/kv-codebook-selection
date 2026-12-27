@@ -1,0 +1,255 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\renewcommand{\labelitemi}{\tikz[baseline=-0.55ex]\fill (0,0) circle (0.42ex);}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1em}
+\emergencystretch=2em
+
+\title{Model-Specific Selection of Key and Value Codebooks\\for 2-Bit KV-Cache Quantization}
+\author{Meng Xie\\December 28, 2026}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two-bit key--value (KV) cache quantization commonly applies one reconstruction codebook to all models, although the codebook that minimizes language-model loss can differ between keys and values and across model families. This paper studies an offline procedure that assigns each model a single fixed pair of key and value codebooks. The pair is chosen from a small candidate set by minimizing the joint negative log-likelihood on held-out calibration sequences, averaged over two residual-window settings, and is then used unchanged in every layer, on every dataset, and for both residual windows. The candidate set combines a hard-endpoint codebook with two soft-endpoint codebooks that differ in the weighting of the inner-level fit. On three instruction-tuned models of approximately 3B parameters, evaluated on WikiText-2 and C4, the selected pairings reduce geometric-mean test perplexity by 28.53\% relative to KIVI, 21.30\% relative to hard-endpoint quantization, and 6.34\% relative to S$_3$/S$_3$, which applies the tail-weighted soft-endpoint codebook to both keys and values. Relative to selection from the four pairings of the hard-endpoint and tail-weighted soft-endpoint codebooks, the expanded candidate set reduces geometric-mean perplexity by 1.59\%. Selection by attention-output error, the criterion originally designated for the validation experiment, assigns the hard-endpoint codebook to keys and the tail-weighted soft-endpoint codebook to values for every model; relative to this criterion, the selected pairings reduce geometric-mean perplexity by 9.50\%. The selected pairing is not the best candidate in every test setting, several pairwise differences have confidence intervals that include zero, and the causes of the differences between models are not established.
+\end{abstract}
+
+\section{Introduction}
+During autoregressive decoding, a transformer stores the key and value vectors of previous tokens in a key--value (KV) cache whose memory grows linearly with context length and batch size. KIVI~\cite{liu2024kivi} quantizes this cache to 2 bits per element with per-channel groups for keys and per-token groups for values, and later work has refined the treatment of outliers, grouping, and bit allocation~\cite{hooper2024kvquant,duanmu2024skvq,zhang2024cq}. Because keys and values enter attention differently, several methods treat the two tensors asymmetrically. A separate question is whether the reconstruction levels themselves should depend on the tensor and on the model.
+
+Under a fixed storage layout, changing the four reconstruction levels of a 2-bit scalar quantizer changes accuracy without changing memory. Hard-endpoint codebooks keep the outer levels at the normalized group extremes, whereas soft-endpoint codebooks move them inward. The preferred choice is not uniform: a pairing that is favorable for one model can be unfavorable for another, and the preferred codebook for keys need not be the preferred codebook for values. A single codebook assignment shared by all models therefore leaves achievable accuracy unrealized on some models.
+
+This paper examines whether a small amount of held-out calibration data can select, for each model, one fixed assignment of codebooks to keys and values. The procedure does not introduce a new codebook, rotation, or mixed-precision allocation. It selects among combinations of existing 2-bit codebooks under an identical bit budget, and the selected combination is fixed before inference. The contributions are as follows.
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item An offline selection rule that assigns each model one key--value codebook pairing by minimizing joint calibration negative log-likelihood averaged over residual windows of length $R=0$ and $R=128$.
+\item An evaluation on three instruction-tuned models from different families, two datasets, and two residual-window settings, comparing the rule with KIVI, hard-endpoint quantization, soft-endpoint quantization with the tail-weighted codebook applied to both keys and values, a four-candidate variant of the same rule, and selection by attention-output error.
+\item An analysis of the stability of the selection across calibration sources and bootstrap resamples, showing that the calibration objective separates candidates clearly for one model but only weakly for the other two.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Asymmetric and low-bit KV-cache quantization.}
+KIVI~\cite{liu2024kivi} introduced per-channel key quantization and per-token value quantization for 2-bit caches, together with a full-precision window of recent tokens. KVQuant~\cite{hooper2024kvquant} combines per-channel key quantization with non-uniform quantization and sparse outlier isolation. SKVQ~\cite{duanmu2024skvq} reorders channels and clips outliers while keeping a sliding full-precision window. Coupled Quantization~\cite{zhang2024cq} encodes groups of channels jointly to exploit inter-channel dependence. RotateKV~\cite{su2025rotatekv} applies outlier-aware rotations before 2-bit quantization. These methods modify the representation, grouping, or precision allocation of the cache. The present study keeps the KIVI grouping and storage layout fixed and changes only which of three scalar codebooks is assigned to keys and to values.
+
+\paragraph{Model- and layer-dependent configuration.}
+KVTuner~\cite{li2025kvtuner} searches layer-wise mixed-precision assignments for keys and values using calibration data and multi-objective optimization, and shows that sensitivity to quantization varies across layers and between keys and values. The procedure studied here differs in scope: the bit width is fixed at 2 bits, the assignment is shared by all layers, and the search ranges over nine codebook pairings rather than over precision levels. Calibration-based selection is therefore used to choose reconstruction levels rather than bit widths.
+
+\paragraph{Codebook design.}
+Lloyd--Max quantization~\cite{lloyd1982least,max1960quantizing} places reconstruction levels to minimize mean squared error for a given source distribution. Scalar KV-cache codebooks derived from this principle, including endpoint-preserving and endpoint-shrunk variants, provide the candidate set used below. The focus here is not the design of these codebooks but the selection of a key--value pairing of them for each model.
+
+\section{Method}
+\subsection{Quantization layout}
+The cache follows the KIVI layout. Keys are grouped per channel over $G=128$ consecutive tokens, and values are grouped per token into groups of $G=128$ consecutive channels; the head dimension of each evaluated model is 128, so every value group contains 128 elements. Each group, written as a vector $\mathbf{x}_g$, is affinely normalized to $[-1,1]$ by
+\begin{equation}
+z = \operatorname{clip}\!\left(\frac{\mathbf{x}_g-c_g}{r_g},-1,1\right),\qquad
+c_g=\frac{\max \mathbf{x}_g+\min \mathbf{x}_g}{2},\qquad
+r_g=\frac{\max \mathbf{x}_g-\min \mathbf{x}_g}{2}+\epsilon,
+\end{equation}
+where $\epsilon=10^{-8}$ is a fixed numerical constant. Because $\epsilon>0$, the normalized minimum and maximum of a non-degenerate group lie strictly inside $(-1,1)$, and the clipping acts only as a numerical safeguard. A hard endpoint therefore denotes the endpoint $\pm 1$ of the nominal normalized interval rather than a normalized observed extremum. Each normalized element is mapped to the nearest of four reconstruction levels. A 2-bit code is stored for each element together with one FP16 minimum and one FP16 maximum per group, which gives a nominal storage cost of $2+32/128=2.25$ bits per quantized element, excluding the FP16 residual window. A residual window of length $R$ keeps recent tokens in FP16. With $R=128$, a group is quantized once at least 128 newer tokens follow it; with $R=0$, every completed group is quantized. All configurations compared in this paper use the same layout, group size, and residual-window rule, so they have the same storage cost.
+
+\subsection{Candidate codebooks}
+Every candidate codebook is symmetric with levels $\{-e,-c,c,e\}$ and nearest-neighbor thresholds at the midpoints between adjacent levels. Three codebooks are used (Table~\ref{tab:codebooks}).
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{H} (hard endpoint): $e=1$, and $c$ minimizes the unweighted mean squared error on calibration samples.
+\item \textbf{S$_3$} (soft endpoint, tail-weighted): $e=0.82$, and $c$ minimizes a weighted mean squared error with weights $w(u)=1+\alpha u^2$ and $\alpha=3$.
+\item \textbf{S$_0$} (soft endpoint, unweighted): $e=0.82$, and $c$ minimizes the unweighted mean squared error, that is, $\alpha=0$.
+\end{itemize}
+The inner level minimizes
+\begin{equation}
+c^{*}=\arg\min_{0<c<e}\ \sum_i w(u_i)\min_{q\in\{-e,-c,c,e\}}(u_i-q)^2,
+\end{equation}
+where $u_i$ are normalized calibration samples and $w(u)=1+\alpha u^2$, with $\alpha=0$ for H and S$_0$. The minimum is found by grid search over $c$: H uses a grid on $[0.05,0.95]$ with step $0.01$, and the soft-endpoint codebooks use a grid with step $0.005$ followed by a local refinement with step $0.001$. KIVI uses the equally spaced levels $\{-1,-1/3,1/3,1\}$ and serves as a baseline. Codebooks are fitted separately for keys and values of each model on normalized samples pooled over all layers from four WikiText-2 training sequences, with at most 250{,}000 samples per tensor. Each fitted codebook is shared by all layers and all key--value heads of the model. Because S$_0$ and S$_3$ share the outer level, they differ only in the position of the inner levels, which lie closer to zero when $\alpha=0$.
+
+\input{figures/table_codebooks.tex}
+
+\subsection{Per-model pairing selection}
+Let $\mathcal{Q}=\{\mathrm{H},\mathrm{S}_3,\mathrm{S}_0\}$ and let $\mathcal{P}=\mathcal{Q}\times\mathcal{Q}$ be the nine pairings $(Q_K,Q_V)$, where $Q_K$ quantizes keys and $Q_V$ quantizes values. For a model $m$, a pairing $p$, and a residual window $R$, let $\mathcal{L}_{\mathrm{cal}}(m,p,R)$ be the mean next-token negative log-likelihood (NLL) on held-out calibration sequences when keys and values are quantized with the codebooks specified by the pairing $p=(Q_K,Q_V)$. One pairing is selected per model:
+\begin{equation}
+p_m^{*}=\arg\min_{p\in\mathcal{P}}\ J(m,p),
+\qquad
+J(m,p)=\frac{1}{2}\sum_{R\in\{0,128\}}\mathcal{L}_{\mathrm{cal}}(m,p,R).
+\label{eq:select}
+\end{equation}
+Since perplexity is the exponential of the mean NLL, $J$ is the logarithm of the geometric mean of the calibration perplexities at the two residual windows. Ties are broken by a fixed candidate order. The selected pairing is shared by all layers and all key--value heads and is used for every dataset and both residual windows, so inference incurs no selection overhead and no additional storage (Figure~\ref{fig:method}).
+
+Two restricted variants are used as comparisons. The \emph{four-candidate rule} applies Eq.~\eqref{eq:select} to $\mathcal{P}_4=\{\mathrm{H},\mathrm{S}_3\}\times\{\mathrm{H},\mathrm{S}_3\}$. \emph{Attention-output-error (AOE) selection} replaces $J$ by the relative squared error of the attention output and is applied separately to each model and each residual window. For each of 16 held-out WikiText-2 calibration sequences, the full-precision model is run on 128-token chunks, and the attention output of every layer is recomputed for the four 128-token query blocks that end at positions 512, 1024, 1536, and 2048. In each layer and block, the cached keys and values are replaced by their versions quantized under the residual-window rule of that $R$. If $o$ is the full-precision attention output of a layer and block and $\hat{o}$ is the recomputed output, the error is the mean of $\lVert\hat{o}-o\rVert^2$ divided by the mean of $\lVert o\rVert^2$ over the heads and query positions of that layer and block. These ratios are averaged within each sequence and then over the 16 sequences. AOE was measured for the four pairings in $\mathcal{P}_4$ only.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_method.pdf}
+\caption{Offline selection of one fixed key--value codebook pairing per model. Each of keys and values is assigned one of three codebooks, giving nine candidate pairings. The pairing with the lowest calibration objective $J$ is fixed for inference.}
+\label{fig:method}
+\end{figure}
+
+\section{Experimental Setup}
+\paragraph{Models and data.}
+The evaluation uses Llama-3.2-3B-Instruct~\cite{grattafiori2024llama3,meta2024llama32}, Qwen2.5-3B-Instruct~\cite{qwen2025qwen25}, and Ministral-3-3B-Instruct-2512~\cite{liu2026ministral3}, loaded in FP16 with Transformers 5.20.2 from the checkpoints unsloth/Llama-3.2-3B-Instruct (revision 006f5dcd), Qwen/Qwen2.5-3B-Instruct (revision aa8e7253), and mistralai/Ministral-3-3B-Instruct-2512-BF16 (revision ef287ce8). For each dataset split, the tokenizer of the evaluated model is applied to the documents concatenated with a blank line between consecutive documents, and the resulting token stream is divided into consecutive sequences of 2048 tokens. Codebooks are fitted on WikiText-2~\cite{merity2017pointer} training sequences 0--3. Selection uses the disjoint WikiText-2 training sequences 4--35 (32 sequences of 2048 tokens). A secondary calibration set consists of the first 32 sequences of 2048 tokens from the C4~\cite{raffel2020t5} training split. Test data are 32 sequences of 2048 tokens from the WikiText-2 test split and 32 sequences of 2048 tokens from the C4 validation split. Test data are never used for fitting or selection.
+
+\paragraph{Evaluation.}
+Perplexity is $\exp(\bar{\ell})$, where $\bar{\ell}$ is the mean over sequences of the per-sequence mean next-token NLL. The first token of each sequence is not scored, so each sequence contributes 2047 scored tokens. Sequences are processed in 128-token chunks with the cache carried between chunks; the first token of each subsequent chunk is scored from the last logit of the preceding chunk, so no scored token is omitted or counted twice. The cache is initialized empty for every sequence. All runs use batch size 1 and inference mode, and no attention mask is passed to the model, so no padding mask is used; causal masking is applied internally by the model implementation. Quantization is simulated in floating point. For two configurations $A$ and $B$ with per-sequence mean NLLs $\ell_{A,i}$ and $\ell_{B,i}$ on the same $n=32$ test sequences, the relative perplexity change is $\exp\!\big(n^{-1}\sum_{i=1}^{n}(\ell_{A,i}-\ell_{B,i})\big)-1$. The 95\% confidence intervals are percentile intervals from 5000 paired bootstrap resamples~\cite{efron1979bootstrap}, each of which draws 32 sequences with replacement and applies the same resampled indices to both configurations, without correction for multiple comparisons. Aggregate changes are geometric means of perplexity ratios over the twelve test settings formed by three models, two datasets, and two residual windows. Stability of the selection is assessed with 2000 bootstrap resamples of the 32 calibration sequences.
+
+\paragraph{Protocol disclosure.}
+The full-validation experiment originally designated joint attention-output error, computed separately for each model and each residual window, as its primary selection criterion. An earlier screening experiment on Llama-3.2-3B and Qwen2.5-3B compared attention-output-error rules with calibration-NLL rules on eight WikiText-2 validation sequences and also evaluated the WikiText-2 test perplexity of all four pairings of H and S$_3$. Selection by per-model calibration perplexity, aggregated over the two residual windows, was adopted after this screening, so the screening test results were available when the criterion was changed; the procedure was not preregistered. The nine-candidate rule in Eq.~\eqref{eq:select}, which includes S$_0$, was fixed before the supplementary experiment that evaluated the five pairings containing S$_0$, and in that experiment the selected pairing of each model was determined from the calibration split before its test splits were evaluated. An earlier diagnostic had already evaluated S$_0$/S$_0$ on the WikiText-2 test split for Llama-3.2-3B and Qwen2.5-3B. Results of the four-candidate rule and of AOE selection are reported as comparisons.
+
+\section{Results}
+\subsection{Selected pairings}
+Table~\ref{tab:calib} and Figure~\ref{fig:grid} report the calibration objective. The nine-candidate rule selects H for keys and S$_0$ for values on Llama-3.2-3B, S$_0$ for keys and S$_3$ for values on Qwen2.5-3B, and H for keys and S$_3$ for values on Ministral-3-3B. The four-candidate rule selects H/S$_3$ for Llama-3.2-3B and Ministral-3-3B and S$_3$/S$_3$ for Qwen2.5-3B. The expanded set therefore changes the Llama-3.2-3B value codebook and the Qwen2.5-3B key codebook from S$_3$ to S$_0$, while Ministral-3-3B keeps H/S$_3$.
+
+The separation between candidates differs across models. On Llama-3.2-3B, the selected pairing has $J=2.9238$ and the runner-up H/S$_3$ has $J=2.9512$. On Qwen2.5-3B, the selected pairing ($J=2.6005$) and S$_0$/S$_0$ ($J=2.6035$) differ by 0.0031, and on Ministral-3-3B, the selected pairing ($J=2.3617$) and H/S$_0$ ($J=2.3620$) differ by 0.0004; both differences are computed from unrounded values. In bootstrap resamples of the calibration sequences, the selected pairing is chosen in 100\% of resamples for Llama-3.2-3B, 56.0\% for Qwen2.5-3B, and 50.2\% for Ministral-3-3B (Table~\ref{tab:variants}).
+
+\input{figures/table_calibration.tex}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_calibration_grid.pdf}
+\caption{Calibration objective for the nine pairings, expressed as the perplexity increase (\%) relative to the minimum for each model. Solid boxes mark the nine-candidate selection; dashed boxes mark the four-candidate selection when it differs.}
+\label{fig:grid}
+\end{figure}
+
+\subsection{Test perplexity}
+Table~\ref{tab:main} reports test perplexity, and Table~\ref{tab:all} in the appendix lists all nine pairings. Figure~\ref{fig:pairings} shows the same results relative to H/H. On Llama-3.2-3B, the selected pairing H/S$_0$ has the lowest perplexity among the nine candidates in all four test settings. On Qwen2.5-3B, the selected pairing S$_0$/S$_3$ is best on WikiText-2 at $R=0$; in the other three settings S$_0$/S$_0$ is lower: by 0.04\% on WikiText-2 at $R=128$, by 1.29\% on C4 at $R=0$, and by 0.11\% on C4 at $R=128$; these relative differences are computed from unrounded perplexities. On Ministral-3-3B, the selected pairing H/S$_3$ is best at $R=128$ on both datasets; at $R=0$, S$_0$/S$_0$ is lower by 1.16\% on WikiText-2 and H/S$_0$ is lower by 0.24\% on C4. The nine-candidate selection therefore matches the best of the nine candidates in 7 of 12 settings, with a mean perplexity excess over the best candidate of 0.24\% across all 12 settings and a maximum of 1.29\%. By contrast, the four-candidate selection matches the best of its own four candidates in all 12 settings. Expanding the candidate set improves accuracy on average but makes the calibration choice less consistently optimal, because several pairings that include S$_0$ have similar calibration loss.
+
+\input{figures/table_main.tex}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_test_pairings.pdf}
+\caption{Test perplexity of the nine candidate pairings relative to H/H. Triangles mark the pairing selected by the nine-candidate calibration rule.}
+\label{fig:pairings}
+\end{figure}
+
+\subsection{Comparisons}
+Table~\ref{tab:contrasts} and Figure~\ref{fig:ci} compare the nine-candidate selection with five alternatives. In geometric mean over the twelve settings, its perplexity is 1.59\% lower than that of the four-candidate selection, 9.50\% lower than that of AOE selection, 28.53\% lower than that of KIVI, 21.30\% lower than that of H/H, and 6.34\% lower than that of S$_3$/S$_3$.
+
+Relative to the four-candidate selection, the expanded selection is better in 8 settings and identical in the 4 Ministral-3-3B settings, where both rules select H/S$_3$. The largest reductions occur on Llama-3.2-3B WikiText-2 at $R=0$ (5.14\%) and on Qwen2.5-3B (4.75\% on WikiText-2 and 5.47\% on C4 at $R=0$). Six of the eight improvements have confidence intervals entirely below zero; the two Llama-3.2-3B C4 intervals, $[-3.45,1.28]$ and $[-0.62,0.01]$, include zero.
+
+AOE selection chooses H/S$_3$ for every model and residual window. It coincides with the nine-candidate selection on Ministral-3-3B and with the four-candidate selection on Llama-3.2-3B, but on Qwen2.5-3B it assigns H to keys, and the nine-candidate selection is 39.8--40.1\% lower in perplexity at $R=0$. Figure~\ref{fig:aoe} shows that, among the four original pairings, the pairing with the lowest AOE on Qwen2.5-3B has higher calibration perplexity than S$_3$/S$_3$. An attention-output criterion computed on the full-precision trajectory therefore does not rank pairings in the same order as language-model loss on this model.
+
+Against KIVI and H/H, the selected pairing is better in all twelve settings, and every confidence interval lies below zero. Against S$_3$/S$_3$, it is better in all twelve settings, with eleven intervals below zero; on Ministral-3-3B WikiText-2 at $R=0$ the reduction is 0.23\% with interval $[-1.37,0.96]$.
+
+\input{figures/table_contrasts.tex}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_confidence_intervals.pdf}
+\caption{Relative perplexity change of the nine-candidate selection against five comparisons. Error bars are 95\% paired bootstrap confidence intervals over test sequences. Points at zero without bars correspond to identical pairings.}
+\label{fig:ci}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_aoe_vs_perplexity.pdf}
+\caption{Attention-output error (AOE) and calibration perplexity of the four pairings of H and S$_3$ on the held-out WikiText-2 calibration sequences. Each axis shows the change relative to H/H at the same residual window, averaged over $R=0$ and $R=128$. AOE selection itself is applied separately at each residual window.}
+\label{fig:aoe}
+\end{figure}
+
+\subsection{Calibration source and selection variants}
+Table~\ref{tab:variants} compares variants of the nine-candidate rule. Dividing the calibration NLL of each candidate at each residual window by the mean calibration NLL of the nine candidates of the same model at that window, and then averaging the two windows, leaves all three choices unchanged. Selecting separately for each residual window on the WikiText-2 calibration set changes the choice for Qwen2.5-3B at $R=128$ (S$_0$/S$_0$) and for Ministral-3-3B at $R=0$ (S$_0$/S$_3$); the geometric-mean test perplexity of this variant is 0.04\% higher than that of the fixed per-model selection, so conditioning on the residual window gives no advantage. Calibrating on C4 training sequences instead of WikiText-2 changes only the Qwen2.5-3B choice, from S$_0$/S$_3$ to S$_0$/S$_0$; the geometric-mean test perplexity of the C4-calibrated choices is 0.09\% higher, and none of the paired differences has a confidence interval excluding zero. The primary calibration source thus yields pairings whose test accuracy is close to that of the alternatives, even where the selected pairing differs.
+
+A single pairing shared by all models was also considered. The pairing with the lowest calibration objective averaged over the three models is S$_0$/S$_0$. The model-specific selection has 3.88\% lower geometric-mean test perplexity than this global pairing; it is better in 8 settings and worse in 4 when differences are counted before rounding, and in one of those 4 settings (Ministral-3-3B, WikiText-2, $R=0$) the paired confidence interval of this comparison lies entirely above zero. Table~\ref{tab:variant_contrasts} lists the per-setting changes and confidence intervals for these three variants.
+
+\input{figures/table_variants.tex}
+
+\section{Limitations}
+The evaluation covers three instruction-tuned models of approximately 3B parameters, 32 sequences of 2048 tokens per test set, and perplexity only; downstream tasks and longer contexts are not evaluated. Quantization is simulated, and no packed-kernel latency or memory measurements are reported. The candidate set contains three codebooks, and other endpoint values or weightings may give different selections. The nine-candidate selection is not the best candidate in 5 of 12 test settings, although the excess is at most 1.29\%. For Qwen2.5-3B and Ministral-3-3B, the calibration objective separates the leading pairings only weakly, and bootstrap selection frequencies are close to one half. Several confidence intervals include zero, notably for the improvement over the four-candidate selection on Llama-3.2-3B C4. The primary selection criterion was changed after initial screening, which had included test results, as disclosed in Section 4. Finally, the reason why the preferred key and value codebooks differ across models is not established; the fitted codebooks are similar across the three models (Table~\ref{tab:codebooks}), but no causal analysis of this difference is provided.
+
+\section{Conclusion}
+Selecting one fixed key--value codebook pairing per model by held-out joint calibration loss provides lower 2-bit KV-cache perplexity than using a single codebook assignment for all models, under an unchanged storage budget. Extending the candidate set with an unweighted soft-endpoint codebook changes the selected pairing for two of three models and reduces geometric-mean test perplexity by 1.59\% relative to selection among hard-endpoint and tail-weighted soft-endpoint pairings. Calibration loss and attention-output error lead to different choices, and the latter is substantially worse on Qwen2.5-3B. The gains are consistent against KIVI and hard-endpoint quantization, while the differences among nearby soft-endpoint pairings are small and, for two models, weakly resolved by the calibration data.
+
+\section*{Code Availability}
+The experiment scripts, merged results, and analysis code are available at \url{https://github.com/mengxie2016-boop/kv-codebook-selection}.
+
+\appendix
+\section{All Candidate Pairings}
+\input{figures/table_all_candidates.tex}
+
+\clearpage
+\section{Selection Variants}
+\input{figures/table_variant_contrasts.tex}
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{liu2024kivi}
+Zirui Liu, Jiayi Yuan, Hongye Jin, Shaochen Zhong, Zhaozhuo Xu, Vladimir Braverman, Beidi Chen, and Xia Hu.
+KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache.
+In \emph{Proceedings of the 41st International Conference on Machine Learning}, 2024.
+
+\bibitem{hooper2024kvquant}
+Coleman Hooper, Sehoon Kim, Hiva Mohammadzadeh, Michael W. Mahoney, Yakun Sophia Shao, Kurt Keutzer, and Amir Gholami.
+KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization.
+In \emph{Advances in Neural Information Processing Systems}, 2024.
+
+\bibitem{duanmu2024skvq}
+Haojie Duanmu, Zhihang Yuan, Xiuhong Li, Jiangfei Duan, Xingcheng Zhang, and Dahua Lin.
+SKVQ: Sliding-window Key and Value Cache Quantization for Large Language Models.
+In \emph{First Conference on Language Modeling}, 2024.
+
+\bibitem{zhang2024cq}
+Tianyi Zhang, Jonah Yi, Zhaozhuo Xu, and Anshumali Shrivastava.
+KV Cache is 1 Bit Per Channel: Efficient Large Language Model Inference with Coupled Quantization.
+In \emph{Advances in Neural Information Processing Systems}, 2024.
+
+\bibitem{su2025rotatekv}
+Zunhai Su, Hanyu Wei, Zhe Chen, Wang Shen, Linge Li, Huangqi Yu, and Kehong Yuan.
+RotateKV: Accurate and Robust 2-Bit KV Cache Quantization for LLMs via Outlier-Aware Adaptive Rotations.
+In \emph{Proceedings of the Thirty-Fourth International Joint Conference on Artificial Intelligence}, pages 6200--6208, 2025.
+
+\bibitem{li2025kvtuner}
+Xing Li, Zeyu Xing, Yiming Li, Linping Qu, Hui-Ling Zhen, Yiwu Yao, Wulong Liu, Sinno Jialin Pan, and Mingxuan Yuan.
+KVTuner: Sensitivity-Aware Layer-Wise Mixed-Precision KV Cache Quantization for Efficient and Nearly Lossless LLM Inference.
+In \emph{Proceedings of the 42nd International Conference on Machine Learning}, 2025.
+
+\bibitem{lloyd1982least}
+S.~P. Lloyd.
+Least squares quantization in PCM.
+\emph{IEEE Transactions on Information Theory}, 28(2):129--137, 1982.
+
+\bibitem{max1960quantizing}
+J.~Max.
+Quantizing for minimum distortion.
+\emph{IRE Transactions on Information Theory}, 6(1):7--12, 1960.
+
+\bibitem{grattafiori2024llama3}
+Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, Abhishek Kadian, Ahmad Al-Dahle, Aiesha Letman, Akhil Mathur, and others.
+The Llama 3 Herd of Models.
+Preprint, 2024.
+
+\bibitem{meta2024llama32}
+Meta.
+Llama 3.2 Model Card.
+2024.
+
+\bibitem{qwen2025qwen25}
+Qwen Team.
+Qwen2.5 Technical Report.
+Preprint, 2024.
+
+\bibitem{liu2026ministral3}
+Alexander H. Liu, Kartik Khandelwal, Sandeep Subramanian, Victor Jouault, Abhinav Rastogi, Adrien Sad\'e, Alan Jeffares, Albert Jiang, and others.
+Ministral 3.
+Preprint, 2026.
+
+\bibitem{merity2017pointer}
+Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher.
+Pointer Sentinel Mixture Models.
+In \emph{International Conference on Learning Representations}, 2017.
+
+\bibitem{raffel2020t5}
+Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, and Peter J. Liu.
+Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer.
+\emph{Journal of Machine Learning Research}, 21(140):1--67, 2020.
+
+\bibitem{efron1979bootstrap}
+B.~Efron.
+Bootstrap methods: Another look at the jackknife.
+\emph{The Annals of Statistics}, 7(1):1--26, 1979.
+
+\end{thebibliography}
+
+\end{document}
