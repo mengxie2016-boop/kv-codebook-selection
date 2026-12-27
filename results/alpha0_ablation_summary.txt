@@ -1,0 +1,380 @@
+Predefined protocol:
+{
+ "primary_calibration": "wiki_train_ho",
+ "primary_candidates": [
+  "K:EP2|V:EP2",
+  "K:EP2|V:e0.82_a3",
+  "K:e0.82_a3|V:EP2",
+  "K:e0.82_a3|V:e0.82_a3",
+  "K:EP2|V:e0.82_a0",
+  "K:e0.82_a0|V:e0.82_a0",
+  "K:e0.82_a0|V:EP2",
+  "K:e0.82_a3|V:e0.82_a0",
+  "K:e0.82_a0|V:e0.82_a3"
+ ],
+ "primary_rule": "For each model, select one fixed K/V pairing minimizing the equally weighted average of joint mean NLL at R=0 and R=128 on wiki_train_ho. Equivalent to minimizing the geometric mean of the two perplexities.",
+ "tie_break": "First candidate in primary_candidates order.",
+ "secondary": "Report normalized-NLL aggregation as in the previous full-validation code, per-R selection, and C4-train calibration selection only as secondary analyses. Test data never determine the selected pairing.",
+ "disclosure": "The original full-validation primary rule was joint attention-output error, per model and per R. Per-model calibration-perplexity selection was adopted after the initial screening. The present expanded-candidate rule is fixed before this ablation.",
+ "new_pairs": [
+  "K:EP2|V:e0.82_a0",
+  "K:e0.82_a0|V:e0.82_a0",
+  "K:e0.82_a0|V:EP2",
+  "K:e0.82_a3|V:e0.82_a0",
+  "K:e0.82_a0|V:e0.82_a3"
+ ],
+ "run_sets": [
+  "wiki_train_ho",
+  "wiki_test",
+  "c4_val",
+  "c4_train"
+ ],
+ "batch_size": 1
+}
+
+=== llama3b ===
+original: K:EP2|V:e0.82_a3
+expanded: K:EP2|V:e0.82_a0
+normalized_secondary: K:EP2|V:e0.82_a0
+c4_transfer_secondary: K:EP2|V:e0.82_a0
+per_R0_secondary: K:EP2|V:e0.82_a0
+per_R128_secondary: K:EP2|V:e0.82_a0
+wiki_test R=0 selected=K:EP2|V:e0.82_a0 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a0 contrast={"mean": -0.052769071724332664, "ci95": [-0.07738986676202124, -0.030834028809453063], "relative_ppl_change": -0.05140095446725301, "n": 32}
+wiki_test R=128 selected=K:EP2|V:e0.82_a0 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a0 contrast={"mean": -0.005156285447641171, "ci95": [-0.00804618803236774, -0.002086239708055543], "relative_ppl_change": -0.005143014627009723, "n": 32}
+c4_val R=0 selected=K:EP2|V:e0.82_a0 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a0 contrast={"mean": -0.010498180062164714, "ci95": [-0.03634128093692006, 0.013413788160184424], "relative_ppl_change": -0.010443266502000115, "n": 32}
+c4_val R=128 selected=K:EP2|V:e0.82_a0 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a0 contrast={"mean": -0.002919139629756526, "ci95": [-0.0062839480413939, 8.306884829518508e-05], "relative_ppl_change": -0.002914883084491504, "n": 32}
+method                              R    set             n       ppl
+FP16                                128  wiki_test       32   11.5341
+KIVI                                0    wiki_test       32   45.9689
+K:EP2|V:EP2                         0    wiki_test       32   37.1196
+K:EP2|V:e0.82_a3                    0    wiki_test       32   26.1087
+K:e0.82_a3|V:EP2                    0    wiki_test       32   41.2023
+K:e0.82_a3|V:e0.82_a3               0    wiki_test       32   30.0534
+KIVI                                128  wiki_test       32   15.9071
+K:EP2|V:EP2                         128  wiki_test       32   14.7904
+K:EP2|V:e0.82_a3                    128  wiki_test       32   13.7505
+K:e0.82_a3|V:EP2                    128  wiki_test       32   17.2355
+K:e0.82_a3|V:e0.82_a3               128  wiki_test       32   16.1489
+FP16                                128  c4_val          32   17.1241
+KIVI                                0    c4_val          32   59.7643
+K:EP2|V:EP2                         0    c4_val          32   52.5131
+K:EP2|V:e0.82_a3                    0    c4_val          32   37.8833
+K:e0.82_a3|V:EP2                    0    c4_val          32   53.5922
+K:e0.82_a3|V:e0.82_a3               0    c4_val          32   41.3611
+KIVI                                128  c4_val          32   24.0357
+K:EP2|V:EP2                         128  c4_val          32   22.0335
+K:EP2|V:e0.82_a3                    128  c4_val          32   20.3130
+K:e0.82_a3|V:EP2                    128  c4_val          32   24.8381
+K:e0.82_a3|V:e0.82_a3               128  c4_val          32   23.4397
+K:EP2|V:EP2                         0    wiki_train_ho   32   38.8652
+K:EP2|V:e0.82_a3                    0    wiki_train_ho   32   26.6022
+K:e0.82_a3|V:EP2                    0    wiki_train_ho   32   43.2693
+K:e0.82_a3|V:e0.82_a3               0    wiki_train_ho   32   30.3786
+K:EP2|V:EP2                         128  wiki_train_ho   32   14.8928
+K:EP2|V:e0.82_a3                    128  wiki_train_ho   32   13.7564
+K:e0.82_a3|V:EP2                    128  wiki_train_ho   32   17.3567
+K:e0.82_a3|V:e0.82_a3               128  wiki_train_ho   32   16.2659
+K:EP2|V:EP2                         0    c4_train        32   55.1717
+K:EP2|V:e0.82_a3                    0    c4_train        32   38.1273
+K:e0.82_a3|V:EP2                    0    c4_train        32   54.3699
+K:e0.82_a3|V:e0.82_a3               0    c4_train        32   41.5270
+K:EP2|V:EP2                         128  c4_train        32   21.9176
+K:EP2|V:e0.82_a3                    128  c4_train        32   20.2194
+K:e0.82_a3|V:EP2                    128  c4_train        32   24.6283
+K:e0.82_a3|V:e0.82_a3               128  c4_train        32   23.2266
+K:EP2|V:e0.82_a0                    0    wiki_train_ho   32   25.3645
+K:EP2|V:e0.82_a0                    128  wiki_train_ho   32   13.6570
+K:e0.82_a0|V:e0.82_a0               0    wiki_train_ho   32   28.2553
+K:e0.82_a0|V:e0.82_a0               128  wiki_train_ho   32   15.7700
+K:e0.82_a0|V:EP2                    0    wiki_train_ho   32   40.3545
+K:e0.82_a0|V:EP2                    128  wiki_train_ho   32   16.9226
+K:e0.82_a3|V:e0.82_a0               0    wiki_train_ho   32   30.0276
+K:e0.82_a3|V:e0.82_a0               128  wiki_train_ho   32   16.1509
+K:e0.82_a0|V:e0.82_a3               0    wiki_train_ho   32   29.5158
+K:e0.82_a0|V:e0.82_a3               128  wiki_train_ho   32   15.8741
+K:EP2|V:e0.82_a0                    0    wiki_test       32   24.7667
+K:EP2|V:e0.82_a0                    128  wiki_test       32   13.6798
+K:e0.82_a0|V:e0.82_a0               0    wiki_test       32   28.0646
+K:e0.82_a0|V:e0.82_a0               128  wiki_test       32   15.6313
+K:e0.82_a0|V:EP2                    0    wiki_test       32   39.0769
+K:e0.82_a0|V:EP2                    128  wiki_test       32   16.7442
+K:e0.82_a3|V:e0.82_a0               0    wiki_test       32   29.0333
+K:e0.82_a3|V:e0.82_a0               128  wiki_test       32   16.0947
+K:e0.82_a0|V:e0.82_a3               0    wiki_test       32   29.1037
+K:e0.82_a0|V:e0.82_a3               128  wiki_test       32   15.7467
+K:EP2|V:e0.82_a0                    0    c4_val          32   37.4876
+K:EP2|V:e0.82_a0                    128  c4_val          32   20.2537
+K:e0.82_a0|V:e0.82_a0               0    c4_val          32   39.3180
+K:e0.82_a0|V:e0.82_a0               128  c4_val          32   22.7845
+K:e0.82_a0|V:EP2                    0    c4_val          32   51.1601
+K:e0.82_a0|V:EP2                    128  c4_val          32   24.1083
+K:e0.82_a3|V:e0.82_a0               0    c4_val          32   41.0680
+K:e0.82_a3|V:e0.82_a0               128  c4_val          32   23.3746
+K:e0.82_a0|V:e0.82_a3               0    c4_val          32   39.7095
+K:e0.82_a0|V:e0.82_a3               128  c4_val          32   22.9261
+K:EP2|V:e0.82_a0                    0    c4_train        32   37.4211
+K:EP2|V:e0.82_a0                    128  c4_train        32   20.1635
+K:e0.82_a0|V:e0.82_a0               0    c4_train        32   38.8909
+K:e0.82_a0|V:e0.82_a0               128  c4_train        32   22.6219
+K:e0.82_a0|V:EP2                    0    c4_train        32   51.3886
+K:e0.82_a0|V:EP2                    128  c4_train        32   23.9007
+K:e0.82_a3|V:e0.82_a0               0    c4_train        32   40.5019
+K:e0.82_a3|V:e0.82_a0               128  c4_train        32   23.2180
+K:e0.82_a0|V:e0.82_a3               0    c4_train        32   39.6742
+K:e0.82_a0|V:e0.82_a3               128  c4_train        32   22.6683
+
+=== qwen3b ===
+original: K:e0.82_a3|V:e0.82_a3
+expanded: K:e0.82_a0|V:e0.82_a3
+normalized_secondary: K:e0.82_a0|V:e0.82_a3
+c4_transfer_secondary: K:e0.82_a0|V:e0.82_a0
+per_R0_secondary: K:e0.82_a0|V:e0.82_a3
+per_R128_secondary: K:e0.82_a0|V:e0.82_a0
+wiki_test R=0 selected=K:e0.82_a0|V:e0.82_a3 original=K:e0.82_a3|V:e0.82_a3 oracle=K:e0.82_a0|V:e0.82_a3 contrast={"mean": -0.048697167813678194, "ci95": [-0.09005842476835556, -0.009582416010882248], "relative_ppl_change": -0.047530475542810535, "n": 32}
+wiki_test R=128 selected=K:e0.82_a0|V:e0.82_a3 original=K:e0.82_a3|V:e0.82_a3 oracle=K:e0.82_a0|V:e0.82_a0 contrast={"mean": -0.009334965284085027, "ci95": [-0.012718227289295097, -0.005826264038293994], "relative_ppl_change": -0.009291529757110784, "n": 32}
+c4_val R=0 selected=K:e0.82_a0|V:e0.82_a3 original=K:e0.82_a3|V:e0.82_a3 oracle=K:e0.82_a0|V:e0.82_a0 contrast={"mean": -0.05620721225266516, "ci95": [-0.11300914994159819, -0.004192381630871076], "relative_ppl_change": -0.0546567711060687, "n": 32}
+c4_val R=128 selected=K:e0.82_a0|V:e0.82_a3 original=K:e0.82_a3|V:e0.82_a3 oracle=K:e0.82_a0|V:e0.82_a0 contrast={"mean": -0.007321904173294785, "ci95": [-0.011010845422692057, -0.003905538827227554], "relative_ppl_change": -0.007295164334912285, "n": 32}
+method                              R    set             n       ppl
+FP16                                128  wiki_test       32    8.5725
+KIVI                                0    wiki_test       32   48.5429
+K:EP2|V:EP2                         0    wiki_test       32   39.2796
+K:EP2|V:e0.82_a3                    0    wiki_test       32   28.4176
+K:e0.82_a3|V:EP2                    0    wiki_test       32   22.5749
+K:e0.82_a3|V:e0.82_a3               0    wiki_test       32   17.8720
+KIVI                                128  wiki_test       32   11.0912
+K:EP2|V:EP2                         128  wiki_test       32   10.6224
+K:EP2|V:e0.82_a3                    128  wiki_test       32   10.1953
+K:e0.82_a3|V:EP2                    128  wiki_test       32    9.9242
+K:e0.82_a3|V:e0.82_a3               128  wiki_test       32    9.7289
+FP16                                128  c4_val          32   14.0614
+KIVI                                0    c4_val          32   78.0634
+K:EP2|V:EP2                         0    c4_val          32   59.1430
+K:EP2|V:e0.82_a3                    0    c4_val          32   43.0055
+K:e0.82_a3|V:EP2                    0    c4_val          32   35.5486
+K:e0.82_a3|V:e0.82_a3               0    c4_val          32   27.3791
+KIVI                                128  c4_val          32   17.9499
+K:EP2|V:EP2                         128  c4_val          32   16.9753
+K:EP2|V:e0.82_a3                    128  c4_val          32   16.2865
+K:e0.82_a3|V:EP2                    128  c4_val          32   15.9850
+K:e0.82_a3|V:e0.82_a3               128  c4_val          32   15.5977
+K:EP2|V:EP2                         0    wiki_train_ho   32   40.6863
+K:EP2|V:e0.82_a3                    0    wiki_train_ho   32   27.1711
+K:e0.82_a3|V:EP2                    0    wiki_train_ho   32   24.9464
+K:e0.82_a3|V:e0.82_a3               0    wiki_train_ho   32   18.4980
+K:EP2|V:EP2                         128  wiki_train_ho   32   10.7880
+K:EP2|V:e0.82_a3                    128  wiki_train_ho   32   10.4121
+K:e0.82_a3|V:EP2                    128  wiki_train_ho   32   10.3223
+K:e0.82_a3|V:e0.82_a3               128  wiki_train_ho   32   10.0772
+K:EP2|V:EP2                         0    c4_train        32   63.0605
+K:EP2|V:e0.82_a3                    0    c4_train        32   40.9203
+K:e0.82_a3|V:EP2                    0    c4_train        32   35.2089
+K:e0.82_a3|V:e0.82_a3               0    c4_train        32   26.9803
+K:EP2|V:EP2                         128  c4_train        32   16.7135
+K:EP2|V:e0.82_a3                    128  c4_train        32   16.1446
+K:e0.82_a3|V:EP2                    128  c4_train        32   16.1310
+K:e0.82_a3|V:e0.82_a3               128  c4_train        32   15.7591
+K:EP2|V:e0.82_a0                    0    wiki_train_ho   32   28.5988
+K:EP2|V:e0.82_a0                    128  wiki_train_ho   32   10.4098
+K:e0.82_a0|V:e0.82_a0               0    wiki_train_ho   32   18.3097
+K:e0.82_a0|V:e0.82_a0               128  wiki_train_ho   32    9.9702
+K:e0.82_a0|V:EP2                    0    wiki_train_ho   32   22.7567
+K:e0.82_a0|V:EP2                    128  wiki_train_ho   32   10.1904
+K:e0.82_a3|V:e0.82_a0               0    wiki_train_ho   32   18.6247
+K:e0.82_a3|V:e0.82_a0               128  wiki_train_ho   32   10.0527
+K:e0.82_a0|V:e0.82_a3               0    wiki_train_ho   32   18.1578
+K:e0.82_a0|V:e0.82_a3               128  wiki_train_ho   32    9.9924
+K:EP2|V:e0.82_a0                    0    wiki_test       32   29.8558
+K:EP2|V:e0.82_a0                    128  wiki_test       32   10.1632
+K:e0.82_a0|V:e0.82_a0               0    wiki_test       32   17.4505
+K:e0.82_a0|V:e0.82_a0               128  wiki_test       32    9.6351
+K:e0.82_a0|V:EP2                    0    wiki_test       32   21.7432
+K:e0.82_a0|V:EP2                    128  wiki_test       32    9.8011
+K:e0.82_a3|V:e0.82_a0               0    wiki_test       32   17.9725
+K:e0.82_a3|V:e0.82_a0               128  wiki_test       32    9.6990
+K:e0.82_a0|V:e0.82_a3               0    wiki_test       32   17.0225
+K:e0.82_a0|V:e0.82_a3               128  wiki_test       32    9.6385
+K:EP2|V:e0.82_a0                    0    c4_val          32   43.9736
+K:EP2|V:e0.82_a0                    128  c4_val          32   16.3511
+K:e0.82_a0|V:e0.82_a0               0    c4_val          32   25.5543
+K:e0.82_a0|V:e0.82_a0               128  c4_val          32   15.4670
+K:e0.82_a0|V:EP2                    0    c4_val          32   32.6195
+K:e0.82_a0|V:EP2                    128  c4_val          32   15.8505
+K:e0.82_a3|V:e0.82_a0               0    c4_val          32   26.8306
+K:e0.82_a3|V:e0.82_a0               128  c4_val          32   15.5958
+K:e0.82_a0|V:e0.82_a3               0    c4_val          32   25.8827
+K:e0.82_a0|V:e0.82_a3               128  c4_val          32   15.4839
+K:EP2|V:e0.82_a0                    0    c4_train        32   41.4854
+K:EP2|V:e0.82_a0                    128  c4_train        32   16.2169
+K:e0.82_a0|V:e0.82_a0               0    c4_train        32   26.1341
+K:e0.82_a0|V:e0.82_a0               128  c4_train        32   15.6284
+K:e0.82_a0|V:EP2                    0    c4_train        32   33.3141
+K:e0.82_a0|V:EP2                    128  c4_train        32   15.9667
+K:e0.82_a3|V:e0.82_a0               0    c4_train        32   28.0319
+K:e0.82_a3|V:e0.82_a0               128  c4_train        32   15.7902
+K:e0.82_a0|V:e0.82_a3               0    c4_train        32   26.7060
+K:e0.82_a0|V:e0.82_a3               128  c4_train        32   15.6243
+
+=== ministral3b ===
+original: K:EP2|V:e0.82_a3
+expanded: K:EP2|V:e0.82_a3
+normalized_secondary: K:EP2|V:e0.82_a3
+c4_transfer_secondary: K:EP2|V:e0.82_a3
+per_R0_secondary: K:e0.82_a0|V:e0.82_a3
+per_R128_secondary: K:EP2|V:e0.82_a3
+wiki_test R=0 selected=K:EP2|V:e0.82_a3 original=K:EP2|V:e0.82_a3 oracle=K:e0.82_a0|V:e0.82_a0 contrast={"mean": 0.0, "ci95": [0.0, 0.0], "relative_ppl_change": 0.0, "n": 32}
+wiki_test R=128 selected=K:EP2|V:e0.82_a3 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a3 contrast={"mean": 0.0, "ci95": [0.0, 0.0], "relative_ppl_change": 0.0, "n": 32}
+c4_val R=0 selected=K:EP2|V:e0.82_a3 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a0 contrast={"mean": 0.0, "ci95": [0.0, 0.0], "relative_ppl_change": 0.0, "n": 32}
+c4_val R=128 selected=K:EP2|V:e0.82_a3 original=K:EP2|V:e0.82_a3 oracle=K:EP2|V:e0.82_a3 contrast={"mean": 0.0, "ci95": [0.0, 0.0], "relative_ppl_change": 0.0, "n": 32}
+method                              R    set             n       ppl
+FP16                                128  wiki_test       32    8.5305
+KIVI                                0    wiki_test       32   12.1861
+K:EP2|V:EP2                         0    wiki_test       32   11.9875
+K:EP2|V:e0.82_a3                    0    wiki_test       32   11.4763
+K:e0.82_a3|V:EP2                    0    wiki_test       32   11.9448
+K:e0.82_a3|V:e0.82_a3               0    wiki_test       32   11.5033
+KIVI                                128  wiki_test       32    9.6294
+K:EP2|V:EP2                         128  wiki_test       32    9.5326
+K:EP2|V:e0.82_a3                    128  wiki_test       32    9.4623
+K:e0.82_a3|V:EP2                    128  wiki_test       32    9.6712
+K:e0.82_a3|V:e0.82_a3               128  wiki_test       32    9.6341
+FP16                                128  c4_val          32   13.7652
+KIVI                                0    c4_val          32   18.8244
+K:EP2|V:EP2                         0    c4_val          32   18.3616
+K:EP2|V:e0.82_a3                    0    c4_val          32   17.4367
+K:e0.82_a3|V:EP2                    0    c4_val          32   18.5073
+K:e0.82_a3|V:e0.82_a3               0    c4_val          32   17.7264
+KIVI                                128  c4_val          32   15.2591
+K:EP2|V:EP2                         128  c4_val          32   15.0523
+K:EP2|V:e0.82_a3                    128  c4_val          32   14.8226
+K:e0.82_a3|V:EP2                    128  c4_val          32   15.3375
+K:e0.82_a3|V:e0.82_a3               128  c4_val          32   15.1772
+K:EP2|V:EP2                         0    wiki_train_ho   32   12.2350
+K:EP2|V:e0.82_a3                    0    wiki_train_ho   32   11.7295
+K:e0.82_a3|V:EP2                    0    wiki_train_ho   32   12.2374
+K:e0.82_a3|V:e0.82_a3               0    wiki_train_ho   32   11.6659
+K:EP2|V:EP2                         128  wiki_train_ho   32    9.7147
+K:EP2|V:e0.82_a3                    128  wiki_train_ho   32    9.5949
+K:e0.82_a3|V:EP2                    128  wiki_train_ho   32    9.8931
+K:e0.82_a3|V:e0.82_a3               128  wiki_train_ho   32    9.7883
+K:EP2|V:EP2                         0    c4_train        32   18.4698
+K:EP2|V:e0.82_a3                    0    c4_train        32   17.5262
+K:e0.82_a3|V:EP2                    0    c4_train        32   18.5897
+K:e0.82_a3|V:e0.82_a3               0    c4_train        32   17.8883
+K:EP2|V:EP2                         128  c4_train        32   14.9728
+K:EP2|V:e0.82_a3                    128  c4_train        32   14.7959
+K:e0.82_a3|V:EP2                    128  c4_train        32   15.2642
+K:e0.82_a3|V:e0.82_a3               128  c4_train        32   15.1514
+K:EP2|V:e0.82_a0                    0    wiki_train_ho   32   11.7066
+K:EP2|V:e0.82_a0                    128  wiki_train_ho   32    9.6207
+K:e0.82_a0|V:e0.82_a0               0    wiki_train_ho   32   11.6180
+K:e0.82_a0|V:e0.82_a0               128  wiki_train_ho   32    9.7842
+K:e0.82_a0|V:EP2                    0    wiki_train_ho   32   12.1410
+K:e0.82_a0|V:EP2                    128  wiki_train_ho   32    9.8695
+K:e0.82_a3|V:e0.82_a0               0    wiki_train_ho   32   11.7297
+K:e0.82_a3|V:e0.82_a0               128  wiki_train_ho   32    9.8017
+K:e0.82_a0|V:e0.82_a3               0    wiki_train_ho   32   11.5875
+K:e0.82_a0|V:e0.82_a3               128  wiki_train_ho   32    9.7771
+K:EP2|V:e0.82_a0                    0    wiki_test       32   11.4747
+K:EP2|V:e0.82_a0                    128  wiki_test       32    9.5132
+K:e0.82_a0|V:e0.82_a0               0    wiki_test       32   11.3450
+K:e0.82_a0|V:e0.82_a0               128  wiki_test       32    9.6546
+K:e0.82_a0|V:EP2                    0    wiki_test       32   11.7903
+K:e0.82_a0|V:EP2                    128  wiki_test       32    9.6623
+K:e0.82_a3|V:e0.82_a0               0    wiki_test       32   11.4882
+K:e0.82_a3|V:e0.82_a0               128  wiki_test       32    9.6637
+K:e0.82_a0|V:e0.82_a3               0    wiki_test       32   11.4550
+K:e0.82_a0|V:e0.82_a3               128  wiki_test       32    9.6107
+K:EP2|V:e0.82_a0                    0    c4_val          32   17.3951
+K:EP2|V:e0.82_a0                    128  c4_val          32   14.8770
+K:e0.82_a0|V:e0.82_a0               0    c4_val          32   17.5607
+K:e0.82_a0|V:e0.82_a0               128  c4_val          32   15.1951
+K:e0.82_a0|V:EP2                    0    c4_val          32   18.3610
+K:e0.82_a0|V:EP2                    128  c4_val          32   15.2802
+K:e0.82_a3|V:e0.82_a0               0    c4_val          32   17.7339
+K:e0.82_a3|V:e0.82_a0               128  c4_val          32   15.2173
+K:e0.82_a0|V:e0.82_a3               0    c4_val          32   17.5850
+K:e0.82_a0|V:e0.82_a3               128  c4_val          32   15.1363
+K:EP2|V:e0.82_a0                    0    c4_train        32   17.5898
+K:EP2|V:e0.82_a0                    128  c4_train        32   14.8506
+K:e0.82_a0|V:e0.82_a0               0    c4_train        32   17.7337
+K:e0.82_a0|V:e0.82_a0               128  c4_train        32   15.1592
+K:e0.82_a0|V:EP2                    0    c4_train        32   18.4825
+K:e0.82_a0|V:EP2                    128  c4_train        32   15.2095
+K:e0.82_a3|V:e0.82_a0               0    c4_train        32   17.8402
+K:e0.82_a3|V:e0.82_a0               128  c4_train        32   15.2124
+K:e0.82_a0|V:e0.82_a3               0    c4_train        32   17.6903
+K:e0.82_a0|V:e0.82_a3               128  c4_train        32   15.1260
+
+=== alpha=0 minus alpha=3, paired NLL ===
+llama3b wiki_test R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.05296 CI [-0.07649, -0.02984]
+llama3b wiki_test R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.05277 CI [-0.07739, -0.03083]
+llama3b wiki_test R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.03211 CI [-0.04904, -0.01496]
+llama3b wiki_test R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.03453 CI [-0.05003, -0.0193]
+llama3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.03394 CI [-0.05297, -0.01398]
+llama3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.03636 CI [-0.05329, -0.02056]
+llama3b wiki_test R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.02892 CI [-0.03431, -0.02352]
+llama3b wiki_test R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.00516 CI [-0.00805, -0.00209]
+llama3b wiki_test R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.02522 CI [-0.03178, -0.01852]
+llama3b wiki_test R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00336 CI [-0.00634, -0.00025]
+llama3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.02922 CI [-0.03515, -0.02261]
+llama3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00736 CI [-0.00992, -0.0047]
+llama3b c4_val R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.04644 CI [-0.0689, -0.02051]
+llama3b c4_val R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.01050 CI [-0.03634, 0.01341]
+llama3b c4_val R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.04075 CI [-0.05233, -0.02892]
+llama3b c4_val R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00711 CI [-0.02321, 0.00939]
+llama3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.04355 CI [-0.06292, -0.02486]
+llama3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00991 CI [-0.03004, 0.01168]
+llama3b c4_val R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.02982 CI [-0.03412, -0.02551]
+llama3b c4_val R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.00292 CI [-0.00628, 8e-05]
+llama3b c4_val R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.02215 CI [-0.02675, -0.01759]
+llama3b c4_val R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00278 CI [-0.00635, 0.00079]
+llama3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.02557 CI [-0.03031, -0.02089]
+llama3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00619 CI [-0.00911, -0.00338]
+qwen3b wiki_test R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.03754 CI [-0.09788, 0.02182]
+qwen3b wiki_test R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL +0.04937 CI [-0.04714, 0.14641]
+qwen3b wiki_test R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.04870 CI [-0.09006, -0.00958]
+qwen3b wiki_test R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL +0.00561 CI [-0.03479, 0.0481]
+qwen3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.02948 CI [-0.05985, 0.00058]
+qwen3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL +0.02483 CI [-0.00551, 0.05534]
+qwen3b wiki_test R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.01247 CI [-0.01768, -0.00727]
+qwen3b wiki_test R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.00315 CI [-0.00728, 0.0009]
+qwen3b wiki_test R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00933 CI [-0.01272, -0.00583]
+qwen3b wiki_test R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00308 CI [-0.00634, 0.00024]
+qwen3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.00661 CI [-0.01061, -0.00278]
+qwen3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00036 CI [-0.00345, 0.00295]
+qwen3b c4_val R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.08599 CI [-0.14949, -0.02021]
+qwen3b c4_val R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL +0.02226 CI [-0.0918, 0.1341]
+qwen3b c4_val R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.05621 CI [-0.11301, -0.00419]
+qwen3b c4_val R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.02024 CI [-0.07335, 0.03267]
+qwen3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.04874 CI [-0.09559, -0.00265]
+qwen3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.01277 CI [-0.06571, 0.03747]
+qwen3b c4_val R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.00845 CI [-0.01329, -0.00415]
+qwen3b c4_val R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL +0.00396 CI [-0.00064, 0.00854]
+qwen3b c4_val R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00732 CI [-0.01101, -0.00391]
+qwen3b c4_val R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00012 CI [-0.00196, 0.0017]
+qwen3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.00829 CI [-0.01208, -0.00466]
+qwen3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00109 CI [-0.00272, 0.00061]
+ministral3b wiki_test R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.01301 CI [-0.02073, -0.00549]
+ministral3b wiki_test R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.00014 CI [-0.0066, 0.00688]
+ministral3b wiki_test R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00421 CI [-0.01164, 0.00269]
+ministral3b wiki_test R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00131 CI [-0.00897, 0.0059]
+ministral3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.01254 CI [-0.01883, -0.00637]
+ministral3b wiki_test R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00965 CI [-0.01697, -0.00285]
+ministral3b wiki_test R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.00092 CI [-0.00382, 0.00217]
+ministral3b wiki_test R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL +0.00537 CI [0.00285, 0.00786]
+ministral3b wiki_test R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00243 CI [-0.00481, -0.0]
+ministral3b wiki_test R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL +0.00307 CI [0.00097, 0.00547]
+ministral3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.00094 CI [-0.00427, 0.00219]
+ministral3b wiki_test R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL +0.00455 CI [0.00188, 0.00722]
+ministral3b c4_val R=0 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.00794 CI [-0.01414, -0.00137]
+ministral3b c4_val R=0 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL -0.00239 CI [-0.00848, 0.00386]
+ministral3b c4_val R=0 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00801 CI [-0.01291, -0.0032]
+ministral3b c4_val R=0 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL +0.00043 CI [-0.00452, 0.00536]
+ministral3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.00982 CI [-0.01432, -0.0048]
+ministral3b c4_val R=0 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL -0.00138 CI [-0.00699, 0.00447]
+ministral3b c4_val R=128 K:e0.82_a0|V:EP2 vs K:e0.82_a3|V:EP2 dNLL -0.00374 CI [-0.00555, -0.00196]
+ministral3b c4_val R=128 K:EP2|V:e0.82_a0 vs K:EP2|V:e0.82_a3 dNLL +0.00366 CI [0.0022, 0.00518]
+ministral3b c4_val R=128 K:e0.82_a0|V:e0.82_a3 vs K:e0.82_a3|V:e0.82_a3 dNLL -0.00270 CI [-0.00472, -0.00063]
+ministral3b c4_val R=128 K:e0.82_a3|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a3 dNLL +0.00264 CI [0.00132, 0.00395]
+ministral3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a3|V:e0.82_a0 dNLL -0.00146 CI [-0.00372, 0.00092]
+ministral3b c4_val R=128 K:e0.82_a0|V:e0.82_a0 vs K:e0.82_a0|V:e0.82_a3 dNLL +0.00388 CI [0.00256, 0.00514]
